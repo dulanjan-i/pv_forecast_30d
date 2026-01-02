@@ -236,12 +236,18 @@ def write_markdown(df: pd.DataFrame, out_md: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run_tft_only", required=True)
-    ap.add_argument("--run_tft_pvlib", required=True)
-    ap.add_argument("--train_tft_only", required=True)
-    ap.add_argument("--val_tft_only", required=True)
-    ap.add_argument("--train_tft_pvlib", required=True)
-    ap.add_argument("--val_tft_pvlib", required=True)
+    # Flexible interface: either legacy ablation args OR new multi-mode args
+    ap.add_argument("--run_tft_only", help="(Legacy) TFT-only run dir")
+    ap.add_argument("--run_tft_pvlib", help="(Legacy) TFT+PVLib run dir")
+    ap.add_argument("--train_tft_only", help="(Legacy) TFT-only train parquet")
+    ap.add_argument("--val_tft_only", help="(Legacy) TFT-only val parquet")
+    ap.add_argument("--train_tft_pvlib", help="(Legacy) TFT+PVLib train parquet")
+    ap.add_argument("--val_tft_pvlib", help="(Legacy) TFT+PVLib val parquet")
+    # New multi-mode interface
+    ap.add_argument("--modes", nargs="+", help="Mode labels (e.g., warm_seed42 cold_seed43)")
+    ap.add_argument("--run_dirs", nargs="+", help="Run directories with checkpoints/best.ckpt")
+    ap.add_argument("--train_parquet", help="Training parquet path (shared for all runs)")
+    ap.add_argument("--val_parquet", help="Validation parquet path (shared for all runs)")
     ap.add_argument("--out_dir", default="experiments/tft/notes")
     ap.add_argument("--batch_size", type=int, default=1024)
     args = ap.parse_args()
@@ -250,24 +256,48 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     rows = []
-    rows.append(
-        eval_one(
-            "tft_only",
-            Path(args.run_tft_only),
-            Path(args.train_tft_only),
-            Path(args.val_tft_only),
-            batch_size=args.batch_size,
+    
+    # Detect which interface to use
+    if args.modes and args.run_dirs:
+        # New multi-mode interface
+        if len(args.modes) != len(args.run_dirs):
+            raise ValueError(f"Length mismatch: {len(args.modes)} modes vs {len(args.run_dirs)} run_dirs")
+        train_parquet = Path(args.train_parquet)
+        val_parquet = Path(args.val_parquet)
+        
+        for mode, run_dir_str in zip(args.modes, args.run_dirs):
+            run_dir = Path(run_dir_str)
+            print(f"\n[INFO] Evaluating {mode}: {run_dir}")
+            try:
+                row = eval_one(mode, run_dir, train_parquet, val_parquet, args.batch_size)
+                rows.append(row)
+                print(f"  ✓ RMSE={row['rmse']:.6f}, MAE={row['mae']:.6f}")
+            except Exception as e:
+                print(f"  ✗ Failed: {e}")
+    else:
+        # Legacy ablation interface
+        rows.append(
+            eval_one(
+                "tft_only",
+                Path(args.run_tft_only),
+                Path(args.train_tft_only),
+                Path(args.val_tft_only),
+                batch_size=args.batch_size,
+            )
         )
-    )
-    rows.append(
-        eval_one(
-            "tft_pvlib",
-            Path(args.run_tft_pvlib),
-            Path(args.train_tft_pvlib),
-            Path(args.val_tft_pvlib),
-            batch_size=args.batch_size,
+        rows.append(
+            eval_one(
+                "tft_pvlib",
+                Path(args.run_tft_pvlib),
+                Path(args.train_tft_pvlib),
+                Path(args.val_tft_pvlib),
+                batch_size=args.batch_size,
+            )
         )
-    )
+
+    if not rows:
+        print("[ERROR] No successful evaluations")
+        return
 
     df = pd.DataFrame(rows)
     out_csv = out_dir / "short_head_eval.csv"
@@ -276,7 +306,7 @@ def main() -> None:
     out_md = out_dir / "short_head_model_selection.md"
     write_markdown(df, out_md)
 
-    print(df.sort_values("rmse")[["mode", "rmse", "mae", "enc_len", "pred_len", "dropout", "lr"]].to_string(index=False))
+    print("\n" + df.sort_values("rmse")[["mode", "rmse", "mae", "enc_len", "pred_len", "dropout", "lr"]].to_string(index=False))
     print(f"\n[DONE] wrote {out_csv}")
     print(f"[DONE] wrote {out_md}")
 
