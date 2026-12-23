@@ -10,7 +10,19 @@
 
 This repository contains the advanced **dual-head Temporal Fusion Transformer (TFT)** engine developed for my Master's thesis. It is made available for academic research, peer review, and technical evaluation.
 
-![MiRACLE Architecture](architecture%20diagrams/core_architecture.html)
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 460, "htmlLabels": true}}}%%
+flowchart TD
+    A["<b>DATA SOURCES & PREP</b><br/>• PV telemetry, weather, plant metadata<br/>• Time alignment (UTC/DST) and capacity normalisation<br/>• QC and audit logs<br/>• Canonical Parquets (15 min, 1 h)"]
+    B["<b>PHYSICS & DUAL-HEAD LEARNERS</b><br/>• PVLib features (POA, temperature, clear-sky)<br/>• Short-head TFT (96 steps @ 15 min)<br/>• Long-head TFT (720 steps @ 1 h)"]
+    C["<b>META-CONTROLLER (OFFLINE RL)</b><br/>• DDQN policy agent<br/>• Action: selects blend preset"]
+    D["<b>HIERARCHICAL INFERENCE</b><br/>• Upsample long horizon (diurnal)<br/>• Ensemble blending (day-1 boundary)<br/>• Hard constraints (night mask, clamp)"]
+    E["<b>SYSTEM OUTPUTS</b><br/>• Forecast trajectory (unified 30-day)<br/>• Diagnostics (errors, logs)"]
+    A --> B --> C
+    C -- "action dictates blending" --> D --> E
+```
+
+Plain-text version of the same diagram: [`architecture_diagrams/core_architecture.html`](architecture_diagrams/core_architecture.html). More diagrams (PlantUML and Graphviz sources): [`architecture_diagrams/`](architecture_diagrams/).
 
 ## Abstract
 As solar photovoltaics (PV) supply an increasing share of electricity, grid operators depend on highly reliable forecasts. However, pure data-driven models often produce physically impossible outputs, such as non-zero power at night or values exceeding plant capacity.
