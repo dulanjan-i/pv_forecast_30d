@@ -1,4 +1,6 @@
 # MiRACLE v1.0 — Docker Compose
+# Data notice: the image uses placeholder plant metadata (fake location, placeholder provider ID), so
+# forecasts do not describe a real plant. See the README.
 # Usage:
 #   docker-compose run --rm inference                        # today's forecast
 #   docker-compose run --rm inference --date 2026-01-02     # specific date

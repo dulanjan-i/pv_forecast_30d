@@ -24,6 +24,15 @@ flowchart TD
 
 Plain-text version of the same diagram: [`architecture_diagrams/core_architecture.html`](architecture_diagrams/core_architecture.html). More diagrams (PlantUML and Graphviz sources): [`architecture_diagrams/`](architecture_diagrams/).
 
+> **Data notice: placeholder plant location.** The plant metadata in this public repository
+> ([`V1.0_FINAL_TFT/plant_metadata/plant_03.json`](V1.0_FINAL_TFT/plant_metadata/plant_03.json)) and in the Docker image
+> uses a **placeholder location (a generic point in Berlin) and a placeholder provider ID** instead of the real
+> plant's data, which I do not publish. So that the model runs end to end, any inference run with the image or from this
+> repository uses these placeholder values and fetches weather for that fake location. Its output does **not** describe a
+> real plant, and the numbers in the thesis cannot be reproduced exactly from the public files. If an interviewer,
+> a professor or a research group needs to verify the original setup, please contact me via the email in the
+> "License and Citation" section below and I will provide the details.
+
 ## Abstract
 As solar photovoltaics (PV) supply an increasing share of electricity, grid operators depend on highly reliable forecasts. However, pure data-driven models often produce physically impossible outputs, such as non-zero power at night or values exceeding plant capacity.
 
